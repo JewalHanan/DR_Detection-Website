@@ -1,0 +1,47 @@
+# ── Version control ───────────────────────────────────────────────────────────
+.git
+.gitignore
+
+# ── Dependencies (rebuilt inside container) ──────────────────────────────────
+node_modules
+__pycache__
+*.pyc
+.venv
+venv
+env
+
+# ── IDE / editor ─────────────────────────────────────────────────────────────
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# ── Environment / secrets ────────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+
+# ── Build artifacts ──────────────────────────────────────────────────────────
+frontend/dist
+frontend/node_modules
+*.egg-info
+dist
+build
+
+# ── Docker ───────────────────────────────────────────────────────────────────
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+
+# ── ML model (mounted as volume, not copied into context) ────────────────────
+# Uncomment the line below if you volume-mount the model instead of baking it:
+# 64x3-CNN.model
+
+# ── Misc ─────────────────────────────────────────────────────────────────────
+*.md
+!ml/MODEL_INFO.md
+LICENSE
+.github
+*.ipynb
+*.ipynb_checkpoints

@@ -1,0 +1,14 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+alembic
+python-jose[cryptography]
+passlib[bcrypt]
+python-multipart
+Pillow
+pydantic-settings
+email-validator
+aiofiles
+bcrypt==4.0.1
+pytest
+httpx

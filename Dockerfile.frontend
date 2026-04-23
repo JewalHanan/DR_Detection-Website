@@ -1,0 +1,63 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# Dockerfile.frontend — Diabetic Retinopathy Detection UI
+# ──────────────────────────────────────────────────────────────────────────────
+# Multi-stage build:
+#   Stage 1 — Install deps & build the React/Vite app
+#   Stage 2 — Serve static assets via Nginx
+#
+# Build:   docker build -f Dockerfile.frontend -t dr-frontend \
+#            --build-arg VITE_API_URL=http://localhost:8000 .
+# Run:     docker run -p 80:80 dr-frontend
+# ──────────────────────────────────────────────────────────────────────────────
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Stage 1 — Build
+# ═══════════════════════════════════════════════════════════════════════════════
+FROM node:18-alpine AS build
+
+WORKDIR /app
+
+# ── Install dependencies (cached layer) ──────────────────────────────────────
+COPY frontend/package.json frontend/package-lock.json* ./
+RUN npm ci --prefer-offline --no-audit --no-fund
+
+# ── Copy source ──────────────────────────────────────────────────────────────
+COPY frontend/src/ ./src/
+COPY frontend/public/ ./public/
+COPY frontend/index.html ./
+COPY frontend/vite.config.* ./
+COPY frontend/tailwind.config.* ./
+COPY frontend/postcss.config.* ./
+COPY frontend/tsconfig*.json ./
+
+# ── Build-time environment variable ──────────────────────────────────────────
+# Vite inlines env vars at build time, so the API URL must be set here.
+ARG VITE_API_URL=http://localhost:8000
+ENV VITE_API_URL=${VITE_API_URL}
+
+# ── Build ─────────────────────────────────────────────────────────────────────
+RUN npm run build
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Stage 2 — Serve with Nginx
+# ═══════════════════════════════════════════════════════════════════════════════
+FROM nginx:alpine AS production
+
+# ── Metadata ──────────────────────────────────────────────────────────────────
+LABEL maintainer="DR Detection Team"
+LABEL description="React frontend for Diabetic Retinopathy detection, served via Nginx"
+
+# ── Remove default Nginx content ─────────────────────────────────────────────
+RUN rm -rf /usr/share/nginx/html/*
+
+# ── Copy built assets from Stage 1 ───────────────────────────────────────────
+COPY --from=build /app/dist /usr/share/nginx/html
+
+# ── Copy custom Nginx configuration ──────────────────────────────────────────
+COPY nginx/nginx.conf /etc/nginx/nginx.conf
+
+# ── Expose HTTP port ─────────────────────────────────────────────────────────
+EXPOSE 80
+
+# ── Start Nginx ──────────────────────────────────────────────────────────────
+CMD ["nginx", "-g", "daemon off;"]

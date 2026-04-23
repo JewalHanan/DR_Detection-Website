@@ -1,0 +1,66 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# Dockerfile.backend — Diabetic Retinopathy Detection API
+# ──────────────────────────────────────────────────────────────────────────────
+# Builds a production image for the FastAPI backend + ML inference layer.
+#
+# Build:   docker build -f Dockerfile.backend -t dr-backend .
+# Run:     docker run -p 8000:8000 --env-file .env dr-backend
+# ──────────────────────────────────────────────────────────────────────────────
+
+FROM python:3.10-slim AS base
+
+# ── Metadata ──────────────────────────────────────────────────────────────────
+LABEL maintainer="DR Detection Team"
+LABEL description="FastAPI backend for Diabetic Retinopathy detection with TensorFlow inference"
+
+# ── System dependencies ──────────────────────────────────────────────────────
+# OpenCV headless requires these native libs; TensorFlow needs libgomp for
+# parallel computation. curl is needed for the HEALTHCHECK directive.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1-mesa-glx \
+    libglib2.0-0 \
+    libsm6 \
+    libxext6 \
+    libxrender-dev \
+    libgomp1 \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+# ── Working directory ─────────────────────────────────────────────────────────
+WORKDIR /app
+
+# ── Python dependencies (cached layer) ───────────────────────────────────────
+# Copy requirements first so pip install is cached when only source changes.
+COPY ml/requirements.txt /app/ml/requirements.txt
+COPY backend/requirements.txt /app/backend/requirements.txt
+
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r /app/ml/requirements.txt && \
+    pip install --no-cache-dir -r /app/backend/requirements.txt
+
+# ── Application source ───────────────────────────────────────────────────────
+COPY ml/ /app/ml/
+COPY backend/ /app/backend/
+
+# ── ML model ──────────────────────────────────────────────────────────────────
+# The model can be baked into the image OR mounted as a read-only volume.
+# To bake it in, uncomment the line below. Otherwise mount it via
+# docker-compose with:  ./64x3-CNN.model:/app/64x3-CNN.model:ro
+# COPY 64x3-CNN.model/ /app/64x3-CNN.model/
+
+# ── Environment defaults ─────────────────────────────────────────────────────
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH=/app \
+    MODEL_PATH=/app/64x3-CNN.model \
+    TF_CPP_MIN_LOG_LEVEL=2
+
+# ── Expose API port ──────────────────────────────────────────────────────────
+EXPOSE 8000
+
+# ── Health check ──────────────────────────────────────────────────────────────
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD curl -f http://localhost:8000/api/health || exit 1
+
+# ── Entrypoint ────────────────────────────────────────────────────────────────
+CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000"]

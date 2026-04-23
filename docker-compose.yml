@@ -1,0 +1,66 @@
+# ──────────────────────────────────────────────────────────────────────────────
+# docker-compose.yml — DR Detection Application Stack
+# ──────────────────────────────────────────────────────────────────────────────
+# Usage:
+#   docker compose up -d --build        # Build & start all services
+#   docker compose logs -f              # Stream logs
+#   docker compose down                 # Stop & remove containers
+#   docker compose down -v              # Stop & remove containers + volumes
+# ──────────────────────────────────────────────────────────────────────────────
+
+services:
+  # ════════════════════════════════════════════════════════════════════════════
+  # Backend — FastAPI + TensorFlow ML Inference
+  # ════════════════════════════════════════════════════════════════════════════
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: dr-backend
+    ports:
+      - "8000:8000"
+    volumes:
+      # Persist uploaded retinal images across container restarts
+      - uploads_data:/app/backend/uploads
+      # Persist SQLite database
+      - db_data:/app/backend
+      # Mount ML model read-only (avoids bloating the Docker image)
+      - ./64x3-CNN.model:/app/64x3-CNN.model:ro
+    env_file: .env
+    environment:
+      - DATABASE_URL=sqlite:///./dr_detection.db
+      - MODEL_PATH=/app/64x3-CNN.model
+    deploy:
+      resources:
+        limits:
+          memory: 2G    # TensorFlow model loading + inference needs headroom
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
+      interval: 30s
+      timeout: 10s
+      start_period: 60s
+      retries: 3
+
+  # ════════════════════════════════════════════════════════════════════════════
+  # Frontend — React SPA served via Nginx
+  # ════════════════════════════════════════════════════════════════════════════
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      args:
+        VITE_API_URL: http://localhost:8000
+    container_name: dr-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  uploads_data:
+    driver: local
+  db_data:
+    driver: local
