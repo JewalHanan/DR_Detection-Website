@@ -1,0 +1,17 @@
+tensorflow==2.15.0
+opencv-python-headless
+numpy
+Pillow
+fastapi
+uvicorn[standard]
+sqlalchemy
+alembic
+python-jose[cryptography]
+passlib[bcrypt]
+python-multipart
+pydantic-settings
+aiofiles
+email-validator
+bcrypt==4.0.1
+pytest
+httpx

@@ -106,9 +106,14 @@ app = FastAPI(
 
 # ── CORS Middleware ───────────────────────────────────────────────────────────
 
+import os
+
+allowed_origins_str = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:3000")
+allowed_origins = [origin.strip() for origin in allowed_origins_str.split(",")]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS,
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -153,11 +158,6 @@ app.include_router(admin_router)
 # ── Health Check ──────────────────────────────────────────────────────────────
 
 
-@app.get("/api/health", tags=["Health"])
-def health_check():
-    """Health check endpoint."""
-    return {
-        "status": "healthy",
-        "model_loaded": app.state.model is not None,
-        "version": "1.0.0",
-    }
+@app.get("/api/health")
+async def health_check():
+    return {"status": "healthy"}

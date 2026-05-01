@@ -1,0 +1,10 @@
+backend/
+ml/
+64x3-CNN.model/
+export.pkl
+*.h5
+*.pkl
+__pycache__/
+*.pyc
+docker-compose.yml
+Dockerfile.*

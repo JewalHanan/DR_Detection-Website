@@ -38,5 +38,12 @@ uploads_data/
 *.sqlite3
 
 # ── Uploads ──────────────────────────────────────────────────────────────────
-backend/uploads/
+backend/uploads/*
+!backend/uploads/.gitkeep
 uploads/
+
+# ── Render Deployment ────────────────────────────────────────────────────────
+!64x3-CNN.model/
+!export.pkl
+!requirements.txt
+!runtime.txt
